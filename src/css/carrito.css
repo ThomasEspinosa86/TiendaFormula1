@@ -93,6 +93,7 @@ main { flex: 1; }
 .precio-unitario { font-size: 0.9rem; }
 
 .controles-cantidad { max-width: 150px; }
+.select-talla { max-width: 150px; }
 .input-cantidad { max-width: 60px; }
 
 .subtotal-item {

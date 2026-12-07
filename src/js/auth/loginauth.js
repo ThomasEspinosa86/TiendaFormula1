@@ -1,13 +1,9 @@
-// Esta función muestra en consola los usuarios guardados hasta el momento.
-function verUsuarios() {
-  let usuarios = JSON.parse(localStorage.getItem("usuarios"));
-
-  if (usuarios === null) {
-    usuarios = [];
-  }
-
-  console.log(JSON.stringify(usuarios, null, 2));
-}
+const CUENTA_ADMINISTRADOR = {
+  nombre: "Administrador",
+  correo: "admin@zonadrs.com",
+  password: "F1ZonaDRS!2026",
+  rol: "admin"
+};
 
 // Este código solo se ejecuta si la página tiene el formulario de registro.
 let formularioRegistro = document.getElementById("form-registro");
@@ -19,7 +15,7 @@ if (formularioRegistro !== null) {
 
     // Lee los valores de todos los campos del formulario de registro.
     let nombre = document.getElementById("reg-nombre").value;
-    let correo = document.getElementById("reg-correo").value;
+    let correo = document.getElementById("reg-correo").value.trim().toLowerCase();
     let telefono = document.getElementById("reg-telefono").value;
     let equipo = document.getElementById("reg-equipo").value;
     let password = document.getElementById("reg-password").value;
@@ -27,13 +23,18 @@ if (formularioRegistro !== null) {
 
     // Comprueba que ningún campo esté vacío antes de continuar.
     if (nombre === "" || correo === "" || telefono === "" || equipo === "" || password === "" || confirmar === "") {
-      alert("Complete todos los campos");
+      Avisos.toast("Complete todos los campos", { tipo: 'error' });
+      return;
+    }
+
+    if (correo === CUENTA_ADMINISTRADOR.correo) {
+      Avisos.toast("Este correo está reservado", { tipo: 'error' });
       return;
     }
 
     // Comprueba que la contraseña tenga por lo menos ocho caracteres.
     if (password.length < 8) {
-      alert("La contraseña debe tener mínimo 8 caracteres");
+      Avisos.toast("La contraseña debe tener mínimo 8 caracteres", { tipo: 'error' });
       return;
     }
 
@@ -55,16 +56,16 @@ if (formularioRegistro !== null) {
 
     // Detiene el registro y explica cuál requisito de contraseña falta.
     if (tieneMayuscula === false) {
-      alert("La contraseña debe incluir al menos una letra mayúscula");
+      Avisos.toast("La contraseña debe incluir al menos una letra mayúscula", { tipo: 'error' });
       return;
     } else if (tieneEspecial === false) {
-      alert("La contraseña debe incluir al menos un carácter especial");
+      Avisos.toast("La contraseña debe incluir al menos un carácter especial", { tipo: 'error' });
       return;
     }
 
     // Comprueba que la contraseña escrita dos veces sea la misma.
     if (password !== confirmar) {
-      alert("Las contraseñas no coinciden");
+      Avisos.toast("Las contraseñas no coinciden", { tipo: 'error' });
       return;
     }
 
@@ -77,8 +78,8 @@ if (formularioRegistro !== null) {
 
     // Evita registrar un correo que ya esté guardado.
     for (let i = 0; i < usuarios.length; i++) {
-      if (usuarios[i].correo === correo) {
-        alert("Este correo ya está registrado");
+      if (usuarios[i].correo.toLowerCase() === correo) {
+        Avisos.toast("Este correo ya está registrado", { tipo: 'error' });
         return;
       }
     }
@@ -89,16 +90,18 @@ if (formularioRegistro !== null) {
       correo: correo,
       telefono: telefono,
       equipo: equipo,
-      password: password
+      password: password,
+      rol: "usuario"
     };
 
     usuarios.push(usuario);
     localStorage.setItem("usuarios", JSON.stringify(usuarios));
 
-    // Muestra la lista guardada, confirma el registro y abre el inicio de sesión.
-    console.log(JSON.stringify(usuarios, null, 2));
-    alert("Registro exitoso");
-    window.location.href = "login.html";
+    // Confirma el registro y abre el inicio de sesión.
+        Avisos.toast("Registro exitoso", { tipo: 'exito' });
+    setTimeout(function () {
+      window.location.href = "login.html";
+    }, 1500);
   });
 }
 
@@ -117,12 +120,12 @@ if (formularioLogin !== null) {
     evento.preventDefault();
 
     // Lee el correo y la contraseña que se escribieron en el formulario.
-    let correo = document.getElementById("login-correo").value;
+    let correo = document.getElementById("login-correo").value.trim().toLowerCase();
     let password = document.getElementById("login-password").value;
 
     // Comprueba que el correo y la contraseña no estén vacíos.
     if (correo === "" || password === "") {
-      alert("Ingrese su correo y contraseña");
+      Avisos.toast("Ingrese su correo y contraseña", { tipo: 'error' });
       return;
     }
 
@@ -133,32 +136,53 @@ if (formularioLogin !== null) {
       usuarios = [];
     }
 
-    // Busca un usuario que coincida con el correo y la contraseña ingresados.
+    // La cuenta administrativa no se crea desde el formulario de registro.
     let usuarioEncontrado = null;
 
-    for (let i = 0; i < usuarios.length; i++) {
-      if (usuarios[i].correo === correo && usuarios[i].password === password) {
-        usuarioEncontrado = usuarios[i];
+    if (correo === CUENTA_ADMINISTRADOR.correo) {
+      if (password === CUENTA_ADMINISTRADOR.password) {
+        usuarioEncontrado = {
+          nombre: CUENTA_ADMINISTRADOR.nombre,
+          correo: CUENTA_ADMINISTRADOR.correo,
+          rol: CUENTA_ADMINISTRADOR.rol
+        };
+      }
+    } else {
+      for (let i = 0; i < usuarios.length; i++) {
+        if (usuarios[i].correo.toLowerCase() === correo && usuarios[i].password === password) {
+          usuarioEncontrado = {
+            nombre: usuarios[i].nombre,
+            correo: usuarios[i].correo,
+            telefono: usuarios[i].telefono,
+            equipo: usuarios[i].equipo,
+            rol: "usuario"
+          };
+          break;
+        }
       }
     }
 
-    // Si encontró al usuario, lo guarda y abre el dashboard de administración.
+    // Guarda la sesión y dirige cada rol a su página inicial.
     if (usuarioEncontrado !== null) {
       localStorage.setItem("usuarioActivo", JSON.stringify(usuarioEncontrado));
-      console.log(JSON.stringify(usuarioEncontrado, null, 2));
-      alert("Bienvenido");
+      Avisos.toast("Bienvenido", { tipo: 'exito' });
 
       let volverA = sessionStorage.getItem("volverDespuesLogin");
 
+
+    setTimeout(function () {
       if (volverA !== null) {
         sessionStorage.removeItem("volverDespuesLogin");
         window.location.href = volverA;
-      } else {
+      } else if (usuarioEncontrado.rol === "admin") {
         window.location.href = "../../pages/admin/dashboard.html";
+      } else {
+        window.location.href = "../../index.html";
       }
+    }, 1500);
     } else {
       // Si no encontró una coincidencia, informa que los datos son incorrectos.
-      alert("Correo o contraseña incorrectos");
+      Avisos.toast("Correo o contraseña incorrectos", { tipo: 'error' });
     }
   });
 }
